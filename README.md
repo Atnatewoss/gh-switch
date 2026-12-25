@@ -1,4 +1,4 @@
-# GH Switch
+# <img src="docs/favicon.svg" width="36" height="36" alt=""> GH Switch
 
 A lightweight, privacy-focused tool for managing GitHub repository visibility in bulk.
 
