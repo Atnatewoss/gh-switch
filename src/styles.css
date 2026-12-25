@@ -107,7 +107,7 @@
   }
   #notice:not(:empty),
   #list > p {
-    @apply my-5 rounded-xl bg-violet-500/15 p-5 text-violet-200;
+    @apply my-5 rounded-xl border border-violet-400/40 bg-[#241d39] p-5 text-violet-100;
   }
   .live main {
     @apply mt-12;

@@ -161,7 +161,8 @@ function render() {
     selected = new Set(all.checked ? visible.map((r) => r.id) : []);
     render();
   };
-  if (!visible.length) list.innerHTML = '<p>No matching repositories.</p>';
+  if (rows.length && !visible.length)
+    list.innerHTML = '<p>No matching repositories.</p>';
   for (const r of visible) {
     const changed = pending.has(r.id),
       pub = r.public !== changed;
@@ -177,7 +178,7 @@ function render() {
       name = div.children[1],
       lang = div.children[2] as HTMLElement;
     name.append(r.name);
-    lang.textContent = r.language || '—';
+    lang.textContent = r.language || 'Unknown';
     lang.style.setProperty('--dot', colors[r.language ?? ''] || '#aaa');
     box.checked = selected.has(r.id);
     box.setAttribute('aria-label', 'Select ' + r.name);
@@ -228,6 +229,8 @@ function show(title: string, message: string, fn?: () => void) {
   $('content').replaceChildren();
   const h = document.createElement('h2'),
     p = document.createElement('p');
+  h.id = 'dialog-title';
+  $('confirm').textContent = 'Apply changes';
   h.textContent = title;
   p.textContent = message;
   $('content').append(h, p);
@@ -283,19 +286,24 @@ function review() {
               proof: r.proof,
             }),
           });
-          if (!res.ok) throw Error();
+          if (!res.ok) {
+            failed.push(r.name + ' (' + failure(res.status) + ')');
+            if ([401, 429, 502, 503].includes(res.status)) break;
+            continue;
+          }
           r.proof = (await res.json()).proof;
           r.public = !r.public;
           pending.delete(r.id);
         } catch {
-          failed.push(r.name);
+          failed.push(r.name + ' (connection lost)');
+          break;
         }
       }
       document.querySelector('main')!.inert = false;
       $('notice').textContent = failed.length
         ? 'Could not confirm changes for ' +
           failed.join(', ') +
-          '. Reload to check current visibility and permissions.'
+          '. Remaining changes are still staged. Verify visibility on GitHub before retrying.'
         : 'Changes applied.';
       render();
     },
@@ -348,53 +356,139 @@ if (returned.has('error') || returned.has('connected')) {
     : 'Checking your GitHub session…';
   history.replaceState(null, '', '/');
 }
-fetch('/api/session')
-  .then((r) => (r.status === 404 ? { ready: false } : r.json()))
-  .then((data) => {
-    if (data.error) {
-      $('notice').textContent =
-        'GitHub could not load your repositories. Showing demo data. ';
-      const out = document.createElement('button');
-      out.textContent = 'Sign out';
-      out.onclick = async () => {
-        await fetch('/api/logout', { method: 'POST' });
-        location.replace('/');
-      };
-      $('notice').append(out);
+function failure(status: number) {
+  switch (status) {
+    case 401:
+      return 'Session expired. Sign in again.';
+    case 403:
+      return 'Access denied. Check repository permissions and organization policies.';
+    case 404:
+      return 'Repository or installation unavailable. Review GitHub access.';
+    case 409:
+      return 'Repository changed. Reload before retrying.';
+    case 422:
+      return 'GitHub declined the visibility change. Check repository restrictions.';
+    case 429:
+      return 'GitHub rate limit reached. Wait before retrying.';
+    default:
+      return 'GitHub is unavailable or the connection failed. Try again later.';
+  }
+}
+const accessMessages: Record<string, string> = {
+  install:
+    'Signed in. GH Switch needs GitHub approval before it can list your repositories.',
+  select:
+    'No repositories are shared with GH Switch. Choose repositories on GitHub, then refresh.',
+  suspended:
+    'The installation is suspended. Ask the account owner to resume GH Switch on GitHub.',
+  restricted:
+    'No eligible repositories with admin access. Check your role and the app permissions on GitHub.',
+  excluded:
+    'The selected repositories are archived, disabled or forks. Choose an active, independent repository.',
+};
+function refreshButton() {
+  const btn = document.createElement('button');
+  btn.className = 'secondary ml-3';
+  btn.textContent = 'Refresh';
+  btn.onclick = () => location.reload();
+  $('notice').append(btn);
+}
+async function signOut() {
+  try {
+    const result = await fetch('/api/logout', { method: 'POST' });
+    if (result.ok) {
+      location.replace('/');
       return;
     }
-    if (data.rows) {
-      const signout = document.createElement('button');
-      signout.id = 'auth';
-      signout.className = 'secondary';
-      $('auth').replaceWith(signout);
-      $('notice').textContent = '';
-      live = true;
-      rows = data.rows;
-      selected.clear();
-      pending.clear();
-      $('hero').hidden = true;
-      document.body.className = 'live';
-      $('badge').textContent = 'Connected';
-      $('auth').textContent = 'Sign out';
-      $('auth').onclick = async () => {
-        await fetch('/api/logout', { method: 'POST' });
-        location.replace('/');
-      };
-      render();
-      const manage = document.createElement('a');
-      manage.href = '/api/install';
-      manage.textContent = 'Manage access';
-      manage.className = 'secondary';
-      $('reset').replaceWith(manage);
-      manage.id = 'manage';
-      if (!rows.length)
-        $('notice').textContent =
-          'No eligible repositories. Use Manage access to install GH Switch for selected repositories, then refresh.';
-    } else if (returned.has('connected'))
+  } catch {
+    /* Show the same message for transport failures. */
+  }
+  $('notice').textContent =
+    'Could not sign out. Check your connection and retry.';
+}
+function askAccess(settings?: string) {
+  const destination =
+    settings &&
+    /^https:\/\/github\.com\/settings\/installations\/\d+$/.test(settings)
+      ? settings
+      : '/api/install';
+  show(
+    'Approve repository access on GitHub',
+    'Choose Only select repositories and select the projects you want to manage. Review the permissions, then choose Install or Save. An organization owner may need to approve your request.\n\nGitHub requires Administration write access to change visibility. This permission also allows deletion. GH Switch only changes visibility after your review.\n\nReturn here and refresh after saving.' +
+      (pending.size ? ' Leaving this page will clear staged changes.' : ''),
+    () => {
+      dialog.close();
+      location.assign(destination);
+    },
+  );
+  $('confirm').textContent = 'Continue to GitHub';
+}
+async function loadSession() {
+  const response = await fetch('/api/session');
+  if (response.status === 404 && location.hostname === 'localhost') return;
+  if (!response.ok) {
+    $('notice').textContent =
+      failure(response.status) + ' Showing sample data.';
+    refreshButton();
+    if (response.status !== 401) {
+      const out = document.createElement('button');
+      out.textContent = 'Sign out';
+      out.onclick = signOut;
+      $('notice').append(out);
+    }
+    return;
+  }
+  const data = await response.json();
+  if (!Array.isArray(data.rows)) {
+    if (returned.has('connected') || returned.has('setup_action'))
       $('notice').textContent =
-        'Session missing. Allow cookies for gh-switch.vercel.app and retry in the same browser.';
-  })
-  .catch(() => {
-    $('notice').textContent = 'Unable to connect. Showing sample data.';
-  });
+        'Session missing. Allow cookies and sign in again in this browser.';
+    return;
+  }
+  const signout = document.createElement('button');
+  signout.id = 'auth';
+  signout.className = 'secondary';
+  signout.textContent = 'Sign out';
+  signout.onclick = signOut;
+  $('auth').replaceWith(signout);
+  live = true;
+  rows = data.rows;
+  selected.clear();
+  pending.clear();
+  $('hero').hidden = true;
+  document.body.classList.add('live');
+  $('badge').textContent = rows.length ? 'Connected' : 'Signed in';
+  render();
+  const manage = document.createElement('button');
+  manage.id = 'manage';
+  manage.textContent = 'Manage access';
+  manage.className = 'secondary';
+  manage.onclick = () => askAccess(data.settings);
+  $('reset').replaceWith(manage);
+  $('notice').textContent = '';
+  if (!rows.length) {
+    for (const id of ['tabs', 'options', 'list', 'actions'])
+      $(id).hidden = true;
+    $('filter').parentElement!.hidden = true;
+    $('all').parentElement!.hidden = true;
+    const requested = returned.get('setup_action') === 'request';
+    $('notice').textContent = requested
+      ? 'GitHub approval requested. Refresh after the owner approves access.'
+      : (accessMessages[data.access] ??
+        'No eligible repositories. Review access on GitHub.');
+    refreshButton();
+    if (
+      !requested &&
+      data.access === 'install' &&
+      returned.has('connected') &&
+      !dialog.open
+    )
+      askAccess();
+  }
+}
+if (returned.has('setup_action')) history.replaceState(null, '', '/');
+loadSession().catch(() => {
+  $('notice').textContent =
+    'Could not load your GitHub session. Check your connection and retry.';
+  refreshButton();
+});

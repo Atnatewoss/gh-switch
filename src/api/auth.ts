@@ -33,6 +33,7 @@ interface Repo {
 interface Installation {
   id: number;
   suspended_at: string | null;
+  account?: { type: string };
 }
 interface RequestData {
   url: string;
@@ -100,6 +101,13 @@ function proof(s: Session, id: number, name: string, pub: boolean) {
     .update(JSON.stringify([id, name, pub]))
     .digest('base64url');
 }
+class GitHubError extends Error {
+  status: number;
+  constructor(status: number) {
+    super('GitHub request failed');
+    this.status = status;
+  }
+}
 async function github<T = Repo>(
   s: Session,
   path: string,
@@ -115,7 +123,14 @@ async function github<T = Repo>(
     redirect: 'error',
     signal: AbortSignal.timeout(15000),
   });
-  if (!response.ok) throw Error();
+  if (!response.ok)
+    throw new GitHubError(
+      response.status === 403 &&
+        (response.headers.get('x-ratelimit-remaining') === '0' ||
+          response.headers.has('retry-after'))
+        ? 429
+        : response.status,
+    );
   return response.json();
 }
 async function collect<T>(
@@ -184,6 +199,8 @@ export async function handle(req: RequestData, res: Reply) {
       return send({ ready: false }, 403);
     if (req.method === 'POST') {
       if (req.headers.origin !== origin) return send({}, 403);
+      if (path === '/api/change' && (!s || !('token' in s)))
+        return send({ error: true }, 401);
       if (path === '/api/logout') {
         bind(null);
         return send({});
@@ -290,18 +307,36 @@ export async function handle(req: RequestData, res: Reply) {
       );
     if (path === '/api/session' && s && 'token' in s) {
       const rows = [];
+      let installed = 0,
+        active = 0,
+        available = 0,
+        restricted = 0;
+      let settings: string | undefined;
       for (const inst of await collect<Installation>(
         s,
         '/user/installations',
         'installations',
       )) {
+        installed++;
+        if (inst.account?.type === 'User' && Number.isSafeInteger(inst.id))
+          settings = 'https://github.com/settings/installations/' + inst.id;
         if (inst.suspended_at) continue;
-        for (const r of await collect<Repo>(
+        active++;
+        for (const summary of await collect<Repo>(
           s,
           '/user/installations/' + inst.id + '/repositories',
           'repositories',
         )) {
-          if (!eligible(r)) continue;
+          available++;
+          if (summary.archived || summary.disabled || summary.fork) continue;
+          const r =
+            summary.permissions?.admin === undefined || !summary.visibility
+              ? await github(s, '/repos/' + summary.full_name)
+              : summary;
+          if (!eligible(r)) {
+            restricted++;
+            continue;
+          }
           rows.push({
             id: r.id,
             name: r.full_name,
@@ -315,11 +350,33 @@ export async function handle(req: RequestData, res: Reply) {
         }
       }
       bind(s);
-      return send({ ready, rows });
+      const access = rows.length
+        ? 'connected'
+        : !installed
+          ? 'install'
+          : !active
+            ? 'suspended'
+            : !available
+              ? 'select'
+              : restricted
+                ? 'restricted'
+                : 'excluded';
+      return send({
+        ready,
+        rows,
+        access,
+        settings: installed === 1 ? settings : undefined,
+      });
     }
     return send({}, 404);
-  } catch {
+  } catch (error) {
     if (path === '/api/callback') return redirect('/?error=network');
+    if (error instanceof GitHubError) {
+      const status = error.status;
+      if (status === 401) bind(null);
+      if ([401, 403, 404, 422, 429].includes(status))
+        return send({ error: true }, status);
+    }
     return send({ error: true }, 502);
   }
 }

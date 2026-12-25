@@ -125,7 +125,7 @@ test('malformed session cookies cannot authorize changes', async () => {
     public: true,
     proof: 'invalid',
   });
-  assert.equal(result.status, 403);
+  assert.equal(result.status, 401);
 });
 
 test('login starts with PKCE and a protected session cookie', async () => {
@@ -162,4 +162,65 @@ test('parallel login attempts keep separate cookies and sanitize provider errors
     error = provider;
     assert.equal((await request(path, cookies)).location, '/?error=' + reason);
   }
+});
+
+test('distinguishes approval, selection, suspension, access restrictions and upstream failures', async (t) => {
+  let installs: unknown[] = [];
+  let repositories: unknown[] = [];
+  let status = 200;
+  const repo = {
+    id: 7,
+    full_name: 'sample/test',
+    visibility: 'private',
+    private: true,
+  };
+  t.mock.method(globalThis, 'fetch', async (url: string) => {
+    if (url.endsWith('/access_token'))
+      return Response.json({ access_token: 'dummy' });
+    if (status !== 200)
+      return Response.json(
+        { message: 'sensitive details' },
+        {
+          status,
+          headers: status === 403 ? { 'x-ratelimit-remaining': '0' } : {},
+        },
+      );
+    if (url.includes('/installations?'))
+      return Response.json({ installations: installs });
+    if (url.includes('/repositories?')) return Response.json({ repositories });
+    assert.equal(url, 'https://api.github.com/repos/sample/test');
+    return Response.json({ ...repo, permissions: { admin: true } });
+  });
+  const start = await request('login');
+  const state = new URL(start.location).searchParams.get('state');
+  const session = await request('callback?code=c&state=' + state, start.cookie);
+  const read = () => request('session', session.cookie);
+  const access = async () =>
+    (await read()).data as {
+      access?: string;
+      settings?: string;
+      rows: unknown[];
+    };
+  assert.equal((await access()).access, 'install');
+  installs = [{ id: 4, suspended_at: 'today' }];
+  assert.equal((await access()).access, 'suspended');
+  installs = [{ id: 4, account: { type: 'User' } }];
+  assert.equal((await access()).access, 'select');
+  assert.equal(
+    (await access()).settings,
+    'https://github.com/settings/installations/4',
+  );
+  repositories = [{ ...repo, fork: true }];
+  assert.equal((await access()).access, 'excluded');
+  repositories = [{ ...repo, permissions: { admin: false } }];
+  assert.equal((await access()).access, 'restricted');
+  repositories = [repo];
+  assert.equal((await access()).rows.length, 1);
+  status = 403;
+  assert.equal((await read()).status, 429);
+  status = 401;
+  const expired = await read();
+  assert.equal(expired.status, 401);
+  assert.match(expired.cookie, /Max-Age=0/);
+  assert.deepEqual(expired.data, { error: true });
 });
