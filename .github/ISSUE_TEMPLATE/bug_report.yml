@@ -1,0 +1,31 @@
+name: Bug report
+description: Report unexpected behavior in GH Switch
+title: '[Bug] '
+body:
+  - type: markdown
+    attributes:
+      value: Do not include secrets, cookies, callback URLs, network captures or private repository details. Report vulnerabilities privately.
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include whether you used the demo or a signed-in session.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: Include the on-screen error message if available.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Browser and operating system

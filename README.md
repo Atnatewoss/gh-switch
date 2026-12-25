@@ -4,7 +4,13 @@ Review and change the visibility of multiple GitHub repositories in one place.
 
 [Open GH Switch](https://gh-switch.vercel.app/) · [Contributing](CONTRIBUTING.md) · [MIT License](LICENSE)
 
-## Using GH Switch
+## Features
+
+- Filter repositories by visibility, name and inactivity.
+- Stage individual switches or bulk updates without immediately changing GitHub.
+- Review pending changes and see which updates could not be confirmed.
+
+## Usage
 
 Try the sample repositories without signing in. Refresh the page to reset the demo.
 
@@ -53,9 +59,18 @@ GH Switch requests repository metadata and administration access. GitHub bundles
 
 The app uses an encrypted HttpOnly session cookie with a 30-minute inactivity limit. It does not request private source code or email permissions. Signing out clears the browser cookie. To remove access, review installations and authorizations in [GitHub Applications](https://github.com/settings/applications).
 
+## Troubleshooting
+
+| Symptom                         | What to do                                                                                                               |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Sign-in expired                 | Allow first-party cookies and start a new sign-in in the same browser.                                                   |
+| App credentials rejected        | Report the on-screen message to the maintainer. Never send credentials or callback links.                                |
+| No repositories appear          | Check **Manage access** and your admin permissions. Archived repositories, forks and disabled repositories are excluded. |
+| A change could not be confirmed | Refresh and verify current visibility on GitHub before retrying.                                                         |
+
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the development workflow, testing expectations and commit conventions.
+Use the [issue templates](https://github.com/Atnatewoss/gh-switch/issues/new/choose) for bugs and feature requests. See [CONTRIBUTING.md](CONTRIBUTING.md) for the development workflow, testing expectations and commit conventions.
 
 ## License
 
