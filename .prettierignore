@@ -1,0 +1,5 @@
+docs/app.js
+pnpm-lock.yaml
+package-lock.json
+.vercel
+coverage

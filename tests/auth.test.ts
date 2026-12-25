@@ -110,3 +110,30 @@ test('OAuth, repository scope, session isolation and logout', async (t) => {
   assert.equal(writes, 1);
   assert.match((await request('logout', cookie)).cookie, /Max-Age=0/);
 });
+
+test('anonymous sessions expose readiness only', async () => {
+  const result = await request('session');
+  assert.equal(result.status, 200);
+  assert.deepEqual(result.data, { ready: true });
+  assert.equal(result.cookie, undefined);
+});
+
+test('malformed session cookies cannot authorize changes', async () => {
+  const result = await request('change', '__Host-ghswitch=invalid', {
+    id: 1,
+    name: 'sample/test',
+    public: true,
+    proof: 'invalid',
+  });
+  assert.equal(result.status, 403);
+});
+
+test('login starts with PKCE and a protected session cookie', async () => {
+  const result = await request('login');
+  const target = new URL(result.location);
+  assert.equal(target.origin, 'https://github.com');
+  assert.equal(target.searchParams.get('code_challenge_method'), 'S256');
+  assert.ok(target.searchParams.get('code_challenge'));
+  for (const flag of ['HttpOnly', 'Secure', 'SameSite=Lax', 'Path=/'])
+    assert.ok(result.cookie.includes(flag));
+});

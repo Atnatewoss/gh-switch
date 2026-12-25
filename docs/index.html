@@ -1,22 +1,96 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GH Switch · Repository visibility</title><link rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg?v=2"><link rel="stylesheet" href="/style.css"><script type="module" src="/app.js?v=3"></script></head>
-<body>
-<header><nav><strong><img src="/favicon.svg?v=2" width="32" height="32" alt="">GH Switch</strong><button id="privacy" data-icon="shield">Privacy</button><a href="https://gh-switch.vercel.app/api/login" id="auth" class="outline" data-icon="github">Sign in</a></nav></header>
-<main>
-<section id="hero">
-<h1>Repository visibility<span>, simplified.</span></h1>
-<p>Switch GitHub repositories between public and private in bulk.<br>Review every change before you apply it.</p>
-<a href="https://gh-switch.vercel.app/api/login" class="primary" data-icon="github">Continue with GitHub</a>
-<small data-icon="lock">No email permission · No private code access</small>
-</section>
-<div id="notice" role="status"></div>
-<article>
-<div class="top"><h2>Repositories</h2><b id="badge">Interactive demo</b><button id="reset" data-icon="reset">Reset</button></div>
-<div class="bar"><div id="tabs"></div><label><span data-icon="search"></span><input id="search" placeholder="Search repositories..." aria-label="Search repositories"></label><button id="filter" class="outline" data-icon="filter">Filters</button></div>
-<div id="options" hidden><select aria-label="Sort by" id="sort"><option value="updated_at">Last updated</option><option value="created_at">Newest created</option><option value="name">Name</option><option value="stars">Most stars</option></select><select aria-label="Inactivity" id="age"><option value="0">Any activity</option><option value="6">Inactive 6+ months</option><option value="12">Inactive 1+ year</option><option value="24">Inactive 2+ years</option></select></div>
-<div class="row head"><input type="checkbox" id="all" aria-label="Select filtered repositories"><span>Repository</span><span>Language</span><span>Updated</span><span>Visibility</span></div>
-<div id="list"></div>
-<footer id="actions"></footer>
-</article>
-</main><dialog><div id="content"></div><div class="buttons"><button id="close" class="outline">Close</button><button id="confirm" class="primary">Apply changes</button></div></dialog>
-</body></html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>GH Switch · Repository visibility</title>
+    <link rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg?v=2" />
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/app.js?v=3"></script>
+  </head>
+  <body>
+    <header>
+      <nav>
+        <strong
+          ><img src="/favicon.svg?v=2" width="32" height="32" alt="" />GH
+          Switch</strong
+        ><button id="privacy" data-icon="shield">Privacy</button
+        ><a
+          href="https://gh-switch.vercel.app/api/login"
+          id="auth"
+          class="outline"
+          data-icon="github"
+          >Sign in</a
+        >
+      </nav>
+    </header>
+    <main>
+      <section id="hero">
+        <h1>Repository visibility<span>, simplified.</span></h1>
+        <p>
+          Switch GitHub repositories between public and private in bulk.<br />Review
+          every change before you apply it.
+        </p>
+        <a
+          href="https://gh-switch.vercel.app/api/login"
+          class="primary"
+          data-icon="github"
+          >Continue with GitHub</a
+        >
+        <small data-icon="lock"
+          >No email permission · No private code access</small
+        >
+      </section>
+      <div id="notice" role="status"></div>
+      <article>
+        <div class="top">
+          <h2>Repositories</h2>
+          <b id="badge">Interactive demo</b
+          ><button id="reset" data-icon="reset">Reset</button>
+        </div>
+        <div class="bar">
+          <div id="tabs"></div>
+          <label
+            ><span data-icon="search"></span
+            ><input
+              id="search"
+              placeholder="Search repositories..."
+              aria-label="Search repositories" /></label
+          ><button id="filter" class="outline" data-icon="filter">
+            Filters
+          </button>
+        </div>
+        <div id="options" hidden>
+          <select aria-label="Sort by" id="sort">
+            <option value="updated_at">Last updated</option>
+            <option value="created_at">Newest created</option>
+            <option value="name">Name</option>
+            <option value="stars">Most stars</option></select
+          ><select aria-label="Inactivity" id="age">
+            <option value="0">Any activity</option>
+            <option value="6">Inactive 6+ months</option>
+            <option value="12">Inactive 1+ year</option>
+            <option value="24">Inactive 2+ years</option>
+          </select>
+        </div>
+        <div class="row head">
+          <input
+            type="checkbox"
+            id="all"
+            aria-label="Select filtered repositories"
+          /><span>Repository</span><span>Language</span><span>Updated</span
+          ><span>Visibility</span>
+        </div>
+        <div id="list"></div>
+        <footer id="actions"></footer>
+      </article>
+    </main>
+    <dialog>
+      <div id="content"></div>
+      <div class="buttons">
+        <button id="close" class="outline">Close</button
+        ><button id="confirm" class="primary">Apply changes</button>
+      </div>
+    </dialog>
+  </body>
+</html>

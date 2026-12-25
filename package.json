@@ -4,13 +4,20 @@
   "type": "module",
   "scripts": {
     "build": "tsc --noEmit && tsc -p tsconfig.browser.json",
-    "test": "tsx --test src/auth.test.ts",
-    "start": "npm run build && tsx src/server.ts"
+    "test": "tsx --test \"tests/**/*.test.ts\"",
+    "start": "pnpm run build && tsx src/server.ts",
+    "lint": "oxlint --deny-warnings src api tests",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "pnpm run lint && pnpm run format:check && pnpm run build && pnpm test"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
+    "oxlint": "^1.99.0",
     "prettier": "^3.10.3",
     "tsx": "^4.23.16",
     "typescript": "5.9"
-  }
+  },
+  "license": "MIT",
+  "packageManager": "pnpm@10.28.0"
 }
