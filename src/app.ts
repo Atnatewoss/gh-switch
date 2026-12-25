@@ -312,10 +312,39 @@ for (const id of ['search', 'sort', 'age'])
   };
 $('reset').onclick = () => location.reload();
 render();
+const errors = new Map([
+  ['denied', 'GitHub authorization was cancelled.'],
+  [
+    'session',
+    'Sign-in expired or the login cookie is missing. Allow cookies and retry in the same browser.',
+  ],
+  [
+    'code',
+    'GitHub sign-in code missing, expired or already used. Start a fresh sign-in.',
+  ],
+  [
+    'credentials',
+    'GitHub rejected the app credentials. The maintainer needs to verify the client ID and secret.',
+  ],
+  [
+    'verifier',
+    'GitHub could not verify the login challenge. Please start a fresh sign-in.',
+  ],
+  [
+    'redirect',
+    'GitHub rejected the registered callback URL. Contact the maintainer.',
+  ],
+  ['network', 'Could not reach GitHub to finish sign-in. Please retry.'],
+  [
+    'exchange',
+    'GitHub did not issue a session. Please retry or contact the maintainer.',
+  ],
+]);
 const returned = new URLSearchParams(location.search);
 if (returned.has('error') || returned.has('connected')) {
   $('notice').textContent = returned.has('error')
-    ? 'GitHub sign-in failed. Check the callback URL and client secret, then try again.'
+    ? (errors.get(returned.get('error') ?? '') ??
+      'GitHub sign-in failed. Please retry.')
     : 'Checking your GitHub session…';
   history.replaceState(null, '', '/');
 }

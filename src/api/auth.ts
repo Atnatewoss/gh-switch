@@ -49,7 +49,11 @@ const {
   GITHUB_CLIENT_ID: client_id = '',
   GITHUB_CLIENT_SECRET: client_secret = '',
   APP_SLUG: slug = '',
-} = process.env;
+} = {
+  GITHUB_CLIENT_ID: process.env.GITHUB_CLIENT_ID?.trim(),
+  GITHUB_CLIENT_SECRET: process.env.GITHUB_CLIENT_SECRET?.trim(),
+  APP_SLUG: process.env.APP_SLUG?.trim(),
+};
 const origin = 'https://gh-switch.vercel.app';
 const redirect_uri = origin + '/api/callback';
 const ready = Boolean(client_id && client_secret && slug);
@@ -68,13 +72,16 @@ function seal(data: Session | Login) {
     cipher.getAuthTag(),
   ]).toString('base64url');
 }
-function read(req: RequestData): Session | Login | undefined {
+function read(
+  req: RequestData,
+  cookieName: string,
+): Session | Login | undefined {
   try {
     const value = req.headers.cookie
       ?.split(/; */)
-      .find((x) => x.startsWith(cookie + '='));
+      .find((x) => x.startsWith(cookieName + '='));
     if (!value || !ready) return;
-    const bytes = Buffer.from(value.slice(cookie.length + 1), 'base64url');
+    const bytes = Buffer.from(value.slice(cookieName.length + 1), 'base64url');
     const cipher = createDecipheriv('aes-256-gcm', key, bytes.subarray(0, 12));
     cipher.setAuthTag(bytes.subarray(-16));
     const data = JSON.parse(
@@ -156,12 +163,22 @@ export async function handle(req: RequestData, res: Reply) {
       : '; Max-Age=0';
     res.setHeader(
       'Set-Cookie',
-      cookie + '=' + value + '; HttpOnly; Secure; SameSite=Lax; Path=/',
+      (data && 'state' in data ? cookie + '-' + data.state : cookie) +
+        '=' +
+        value +
+        (data && 'state' in data ? '; Max-Age=600' : '') +
+        '; HttpOnly; Secure; SameSite=Lax; Path=/',
     );
   }
   const url = new URL(req.url, origin);
   const path = url.pathname;
-  const s = read(req);
+  const stateParam = url.searchParams.get('state');
+  const s = read(
+    req,
+    path === '/api/callback' && stateParam && /^[\w-]{43}$/.test(stateParam)
+      ? cookie + '-' + stateParam
+      : cookie,
+  );
   try {
     if (req.headers.host !== 'gh-switch.vercel.app')
       return send({ ready: false }, 403);
@@ -223,14 +240,17 @@ export async function handle(req: RequestData, res: Reply) {
       );
     }
     if (path === '/api/callback') {
+      if (url.searchParams.get('error') === 'access_denied')
+        return redirect('/?error=denied');
       const code = url.searchParams.get('code');
+      if (!code) return redirect('/?error=code');
       if (
         !code ||
         !s ||
         !('state' in s) ||
         url.searchParams.get('state') !== s.state
       )
-        return redirect('/?error');
+        return redirect('/?error=session');
       const reply = await fetch('https://github.com/login/oauth/access_token', {
         method: 'POST',
         headers: { Accept: 'application/json' },
@@ -244,8 +264,21 @@ export async function handle(req: RequestData, res: Reply) {
         }),
         signal: AbortSignal.timeout(15000),
       });
-      const { access_token: token } = await reply.json();
-      if (!reply.ok || !token) return redirect('/?error');
+      const { access_token: token, error } = await reply.json();
+      if (!reply.ok || !token) {
+        switch (error) {
+          case 'incorrect_client_credentials':
+            return redirect('/?error=credentials');
+          case 'redirect_uri_mismatch':
+            return redirect('/?error=redirect');
+          case 'bad_verification_code':
+            return redirect('/?error=code');
+          case 'incorrect_code_verifier':
+            return redirect('/?error=verifier');
+          default:
+            return redirect('/?error=exchange');
+        }
+      }
       bind({ token, nonce: random() });
       return redirect('/?connected');
     }
@@ -286,7 +319,7 @@ export async function handle(req: RequestData, res: Reply) {
     }
     return send({}, 404);
   } catch {
-    if (path === '/api/callback') return redirect('/?error');
+    if (path === '/api/callback') return redirect('/?error=network');
     return send({ error: true }, 502);
   }
 }

@@ -86,7 +86,7 @@ test('OAuth, repository scope, session isolation and logout', async (t) => {
     );
     assert.equal(
       (await request('callback?code=c&state=bad', start.cookie)).location,
-      '/?error',
+      '/?error=session',
     );
     const result = await request(
       'callback?code=c&state=' + params.get('state'),
@@ -136,4 +136,30 @@ test('login starts with PKCE and a protected session cookie', async () => {
   assert.ok(target.searchParams.get('code_challenge'));
   for (const flag of ['HttpOnly', 'Secure', 'SameSite=Lax', 'Path=/'])
     assert.ok(result.cookie.includes(flag));
+});
+
+test('parallel login attempts keep separate cookies and sanitize provider errors', async (t) => {
+  const first = await request('login');
+  const second = await request('login');
+  const state = new URL(first.location).searchParams.get('state');
+  const path = 'callback?code=sample&state=' + state;
+  const cookies = [first, second].map((r) => r.cookie.split(';')[0]).join('; ');
+  assert.equal((await request(path)).location, '/?error=session');
+  assert.equal(
+    (await request('callback?error=access_denied')).location,
+    '/?error=denied',
+  );
+  let error = '';
+  t.mock.method(globalThis, 'fetch', async () =>
+    Response.json({ error, error_description: 'private details' }),
+  );
+  for (const [provider, reason] of [
+    ['incorrect_client_credentials', 'credentials'],
+    ['redirect_uri_mismatch', 'redirect'],
+    ['bad_verification_code', 'code'],
+    ['private details', 'exchange'],
+  ]) {
+    error = provider;
+    assert.equal((await request(path, cookies)).location, '/?error=' + reason);
+  }
 });
