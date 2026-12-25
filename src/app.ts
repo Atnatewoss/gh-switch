@@ -216,7 +216,7 @@ function render() {
             .forEach((r) => stage(r, value));
           selected.clear();
         },
-        'outline',
+        'secondary',
       );
   if (pending.size) {
     button(actions, 'Discard', () => pending.clear());
@@ -366,7 +366,7 @@ fetch('/api/session')
     if (data.rows) {
       const signout = document.createElement('button');
       signout.id = 'auth';
-      signout.className = 'outline';
+      signout.className = 'secondary';
       $('auth').replaceWith(signout);
       $('notice').textContent = '';
       live = true;
@@ -385,7 +385,7 @@ fetch('/api/session')
       const manage = document.createElement('a');
       manage.href = '/api/install';
       manage.textContent = 'Manage access';
-      manage.className = 'outline';
+      manage.className = 'secondary';
       $('reset').replaceWith(manage);
       manage.id = 'manage';
       if (!rows.length)

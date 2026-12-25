@@ -3,64 +3,149 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>GH Switch · Repository visibility</title>
+    <title>GH Switch | Bulk GitHub Repository Visibility Manager</title>
+    <meta
+      name="description"
+      content="Make multiple GitHub repositories private or public in one review. Filter by activity, stage changes and check each repository before applying."
+    />
+    <link rel="canonical" href="https://gh-switch.vercel.app/" />
+    <meta name="theme-color" content="#09090c" />
+    <meta name="robots" content="index,follow,max-image-preview:large" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="GH Switch" />
+    <meta
+      property="og:title"
+      content="GH Switch | Bulk GitHub Repository Visibility Manager"
+    />
+    <meta
+      property="og:description"
+      content="Make multiple GitHub repositories private or public in one review. Filter by activity, stage changes and check each repository before applying."
+    />
+    <meta property="og:url" content="https://gh-switch.vercel.app/" />
+    <meta
+      property="og:image"
+      content="https://gh-switch.vercel.app/share.png"
+    />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="GH Switch. GitHub repository visibility in bulk."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      name="twitter:title"
+      content="GH Switch | Bulk GitHub Repository Visibility Manager"
+    />
+    <meta
+      name="twitter:description"
+      content="Make multiple GitHub repositories private or public in one review. Filter by activity, stage changes and check each repository before applying."
+    />
+    <meta
+      name="twitter:image"
+      content="https://gh-switch.vercel.app/share.png"
+    />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "name": "GH Switch",
+            "url": "https://gh-switch.vercel.app/"
+          },
+          {
+            "@type": "WebApplication",
+            "name": "GH Switch",
+            "url": "https://gh-switch.vercel.app/",
+            "applicationCategory": "DeveloperApplication",
+            "operatingSystem": "Any",
+            "description": "Make multiple GitHub repositories private or public in one review. Filter by activity, stage changes and check each repository before applying.",
+            "image": "https://gh-switch.vercel.app/share.png"
+          }
+        ]
+      }
+    </script>
     <link rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg?v=2" />
-    <link rel="stylesheet" href="/style.css" />
-    <script type="module" src="/app.js?v=3"></script>
+    <link rel="stylesheet" href="/style.css?v=4" />
+    <script type="module" src="/app.js?v=4"></script>
   </head>
-  <body>
-    <header>
-      <nav>
+  <body class="bg-[#09090c] text-sm text-zinc-50 scheme-dark">
+    <div
+      class="grid-glow absolute inset-x-0 top-16 -z-10 h-[450px]"
+      aria-hidden="true"
+    ></div>
+    <header class="border-b border-white/10">
+      <nav
+        class="mx-auto flex h-[68px] w-[92%] max-w-[1160px] items-center gap-1 sm:gap-3"
+      >
         <strong
+          class="mr-auto flex items-center gap-2 text-lg tracking-tight sm:gap-3 sm:text-xl"
           ><img src="/favicon.svg?v=2" width="32" height="32" alt="" />GH
           Switch</strong
         ><button id="privacy" data-icon="shield">Privacy</button
         ><a
           href="https://gh-switch.vercel.app/api/login"
           id="auth"
-          class="outline"
+          class="secondary"
           data-icon="github"
           >Sign in</a
         >
       </nav>
     </header>
-    <main>
-      <section id="hero">
-        <h1>Repository visibility<span>, simplified.</span></h1>
-        <p>
+    <main class="mx-auto w-[94%] max-w-[1010px]">
+      <section id="hero" class="py-12 text-center md:pt-18 md:pb-14">
+        <h1
+          class="text-[clamp(38px,5vw,62px)] leading-[1.1] font-semibold tracking-[-0.065em]"
+        >
+          <span class="sr-only">GitHub </span>Repository visibility<span
+            class="bg-linear-to-r from-violet-200 to-violet-400 bg-clip-text text-transparent"
+            >, simplified.</span
+          >
+        </h1>
+        <p class="mt-5 mb-7 text-[15px] md:text-[17px]">
           Switch GitHub repositories between public and private in bulk.<br />Review
           every change before you apply it.
         </p>
         <a
           href="https://gh-switch.vercel.app/api/login"
-          class="primary"
+          class="primary h-12 px-5 text-[15px] [&_svg]:size-5"
           data-icon="github"
           >Continue with GitHub</a
         >
-        <small data-icon="lock"
+        <small
+          class="mt-4 flex items-center justify-center gap-1.5 text-xs text-zinc-400"
+          data-icon="lock"
           >No email permission · No private code access</small
         >
       </section>
       <div id="notice" role="status"></div>
-      <article>
-        <div class="top">
+      <article class="panel overflow-clip" data-nosnippet>
+        <div class="flex flex-wrap items-center gap-2 px-3 pt-6 pb-4 md:px-6">
           <h2>Repositories</h2>
-          <b id="badge">Interactive demo</b
-          ><button id="reset" data-icon="reset">Reset</button>
+          <b
+            id="badge"
+            class="rounded-full border border-violet-400/25 bg-violet-400/10 px-2 py-1 text-[11px] font-medium text-violet-300"
+            >Interactive demo</b
+          ><button id="reset" class="ml-auto px-1" data-icon="reset">
+            Reset
+          </button>
         </div>
-        <div class="bar">
-          <div id="tabs"></div>
+        <div class="flex flex-wrap items-center gap-2 px-3 pb-5 md:px-6">
+          <div id="tabs" class="flex w-full gap-1 md:w-auto"></div>
           <label
+            class="min-w-0 flex-1 cursor-text border-zinc-700 bg-black/20 text-zinc-400 focus-within:border-violet-400 md:ml-auto md:max-w-56"
             ><span data-icon="search"></span
             ><input
               id="search"
+              class="min-w-0 flex-1 text-white outline-none"
               placeholder="Search repositories..."
               aria-label="Search repositories" /></label
-          ><button id="filter" class="outline" data-icon="filter">
+          ><button id="filter" class="secondary" data-icon="filter">
             Filters
           </button>
         </div>
-        <div id="options" hidden>
+        <div id="options" class="flex flex-wrap gap-2 px-3 pb-4 md:px-6" hidden>
           <select aria-label="Sort by" id="sort">
             <option value="updated_at">Last updated</option>
             <option value="created_at">Newest created</option>
@@ -73,7 +158,9 @@
             <option value="24">Inactive 2+ years</option>
           </select>
         </div>
-        <div class="row head">
+        <div
+          class="row min-h-10 bg-white/3 text-xs [&>span:last-child]:text-right"
+        >
           <input
             type="checkbox"
             id="all"
@@ -82,13 +169,62 @@
           ><span>Visibility</span>
         </div>
         <div id="list"></div>
-        <footer id="actions"></footer>
+        <footer
+          id="actions"
+          class="sticky bottom-0 flex flex-wrap items-center gap-2 border-t border-white/10 bg-[#17171e] p-3 text-[13px] text-zinc-300 md:px-6"
+        ></footer>
       </article>
+      <section class="mx-auto my-16 max-w-3xl px-3" aria-labelledby="guide">
+        <h2 id="guide">How to change GitHub repository visibility in bulk</h2>
+        <p class="mt-3 mb-6">
+          To make older projects private, select Public and use Filters to find
+          inactive repositories. Select the projects you want to change, choose
+          Make private, then open Review changes. Check the names and target
+          visibility before applying. Try the demo first. Its sample changes
+          disappear on reload.
+        </p>
+        <details>
+          <summary>Can I make several private repositories public?</summary>
+          <p>
+            Yes. Filter by Private and choose Make public. Check the full commit
+            history for secrets before publishing. Making a repository private
+            again cannot recall copies that others have made.
+          </p>
+        </details>
+        <details>
+          <summary>Why does GH Switch need administration access?</summary>
+          <p>
+            GitHub groups visibility changes with other administrative
+            capabilities, including deletion. GH Switch only changes visibility.
+            Grant access to selected repositories and remove access in
+            <a
+              class="text-violet-300 underline"
+              href="https://github.com/settings/applications"
+              >GitHub Applications</a
+            >
+            when finished.
+          </p>
+        </details>
+        <details>
+          <summary>Which repositories can I manage?</summary>
+          <p>
+            GH Switch lists eligible public and private repositories where you
+            have admin access. Forks, disabled and archived repositories are
+            excluded. Organization policies can still block a change. Verify
+            each result because updates run individually.
+          </p>
+        </details>
+      </section>
     </main>
-    <dialog>
-      <div id="content"></div>
-      <div class="buttons">
-        <button id="close" class="outline">Close</button
+    <dialog
+      class="panel m-auto w-[94%] max-w-[470px] overflow-auto p-6 backdrop:bg-black/70 backdrop:backdrop-blur-sm"
+    >
+      <div
+        id="content"
+        class="wrap-anywhere whitespace-pre-line [&_p]:mt-3"
+      ></div>
+      <div class="mt-6 flex justify-end gap-2">
+        <button id="close" class="secondary">Close</button
         ><button id="confirm" class="primary">Apply changes</button>
       </div>
     </dialog>

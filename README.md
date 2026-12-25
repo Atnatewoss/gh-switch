@@ -35,22 +35,23 @@ Open [localhost:3030](http://localhost:3030). The local server runs the static d
 
 ## Development
 
-| Command                 | Purpose                                               |
-| ----------------------- | ----------------------------------------------------- |
-| `pnpm run check`        | Run every CI check                                    |
-| `pnpm run lint`         | Check TypeScript with Oxlint                          |
-| `pnpm run format`       | Apply Prettier formatting                             |
-| `pnpm run format:check` | Check formatting without editing files                |
-| `pnpm run build`        | Type-check the project and compile the browser script |
-| `pnpm test`             | Run tests with mocked GitHub responses                |
+| Command                 | Purpose                                                        |
+| ----------------------- | -------------------------------------------------------------- |
+| `pnpm run check`        | Run every CI check                                             |
+| `pnpm run lint`         | Check TypeScript with Oxlint                                   |
+| `pnpm run format`       | Apply Prettier formatting                                      |
+| `pnpm run format:check` | Check formatting without editing files                         |
+| `pnpm run build`        | Type-check the project and compile TypeScript and Tailwind CSS |
+| `pnpm test`             | Run tests with mocked GitHub responses                         |
 
 ## Project structure
 
 - `src/app.ts` handles the repository list and staged changes.
 - `src/api/` contains authentication and GitHub API logic.
 - `api/[action].ts` exposes the handler at the existing production routes.
+- `src/styles.css` defines Tailwind sources and shared component styles.
 - `src/server.ts` serves the local demo.
-- `docs/` holds static assets and the generated browser script.
+- `docs/` holds static assets and the generated browser script and stylesheet.
 - `tests/` contains automated tests.
 
 ## Privacy and permissions
