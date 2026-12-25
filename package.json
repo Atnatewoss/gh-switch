@@ -1,0 +1,16 @@
+{
+  "name": "gh-switch",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit && tsc -p tsconfig.browser.json",
+    "test": "tsx --test src/auth.test.ts",
+    "start": "npm run build && tsx src/server.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
+    "typescript": "5.9"
+  }
+}

@@ -2,3 +2,5 @@
 *.log
 .vercel/
 node_modules/
+
+docs/app.js
