@@ -101,7 +101,7 @@ export async function handle(req,res){
       const {access_token:token}=await reply.json()
       if(!reply.ok||!token)return redirect('/?error')
       bind({token,nonce:random()})
-      return redirect('/')
+      return redirect('/?connected')
     }
     if(path==='/api/install')return redirect('https://github.com/apps/'+encodeURIComponent(slug)+'/installations/new')
     if(path==='/api/session'){

@@ -15,7 +15,7 @@ const sample=()=>['orbit-ui','dotfiles','api-playground','pixel-studio','atlas-c
  name,id:i,language:['TypeScript','JavaScript','Python','TypeScript','Rust','HTML','Python','Go','CSS','HTML','TypeScript','JavaScript'][i],
  public:i%3!==1,stars:42-i*3,updated_at:Date.now()-[.0834,1,3,7,14,30,92,187,390,730,850,1000][i]*86400000,created_at:Date.now()-(1100-i)*86400000
 }))
-let rows=sample(),tab='All',selected=new Set(),pending=new Set(),live=false,ready=false
+let rows=sample(),tab='All',selected=new Set(),pending=new Set(),live=false
 const state=r=>r.public?'Public':'Private'
 const elapsed=t=>{const h=Math.floor((Date.now()-t)/36e5);return h<1?'Just now':h<24?h+'h ago':h<720?Math.floor(h/24)+'d ago':h<8760?Math.floor(h/720)+'mo ago':Math.floor(h/8760)+'y ago'}
 function stage(r,value){if(value===r.public)pending.delete(r.id);else pending.add(r.id)}
@@ -78,14 +78,21 @@ function review(){
 $('filter').onclick=()=>{$('options').hidden=!$('options').hidden;$('filter').classList.toggle('active')}
 for(const id of ['search','sort','age'])$(id).oninput=()=>{selected.clear();render()}
 $('reset').onclick=()=>location.reload()
-function login(e){e.preventDefault();if(ready)location.assign('/api/login');else show('GitHub connection unavailable','This preview uses sample repositories. Live sign-in requires a configured GitHub App. You can still stage and review demo changes below.')}
-$('auth').onclick=login;document.querySelector('a').onclick=login
 render()
+const returned=new URLSearchParams(location.search)
+if(returned.has('error')||returned.has('connected')){
+ $('notice').textContent=returned.has('error')?'GitHub sign-in failed. Check the callback URL and client secret, then try again.':'Checking your GitHub session…'
+ history.replaceState(null,'','/')
+}
 fetch('/api/session').then(r=>r.status===404?{ready:false}:r.json()).then(data=>{
  if(data.error){$('notice').textContent='GitHub could not load your repositories. Showing demo data. ';const out=document.createElement('button');out.textContent='Sign out';out.onclick=async()=>{await fetch('/api/logout',{method:'POST'});location.replace('/')};$('notice').append(out);return}
- ready=data.ready
- if(data.rows){live=true;rows=data.rows;selected.clear();pending.clear();$('hero').hidden=true;document.body.className='live';$('badge').textContent='Connected';$('auth').textContent='Sign out';$('auth').onclick=async()=>{await fetch('/api/logout',{method:'POST'});location.replace('/')};render()
+ if(data.rows){
+ const signout=document.createElement('button')
+ signout.id='auth';signout.className='outline'
+ $('auth').replaceWith(signout)
+ $('notice').textContent=''
+ live=true;rows=data.rows;selected.clear();pending.clear();$('hero').hidden=true;document.body.className='live';$('badge').textContent='Connected';$('auth').textContent='Sign out';$('auth').onclick=async()=>{await fetch('/api/logout',{method:'POST'});location.replace('/')};render()
  const manage=document.createElement('a');manage.href='/api/install';manage.textContent='Manage access';manage.className='outline';$('reset').replaceWith(manage);manage.id='manage'
  if(!rows.length)$('notice').textContent='No eligible repositories. Use Manage access to install GH Switch for selected repositories, then refresh.'}
- else if(location.search)$('notice').textContent='Connection failed or expired. Try signing in again.'
+ else if(returned.has('connected'))$('notice').textContent='Session missing. Allow cookies for gh-switch.vercel.app and retry in the same browser.'
 }).catch(()=>{$('notice').textContent='Unable to connect. Showing sample data.'})

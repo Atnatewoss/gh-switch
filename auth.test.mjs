@@ -25,7 +25,7 @@ test('OAuth, repository scope, session isolation and logout',async t=>{
    assert.equal(params.get('redirect_uri'),'https://'+host+'/api/callback')
    assert.equal((await request('callback?code=c&state=bad',start.cookie)).location,'/?error')
    const result=await request('callback?code=c&state='+params.get('state'),start.cookie)
-   assert.equal(result.location,'/')
+   assert.equal(result.location,'/?connected')
    assert.ok(!result.cookie.includes('fake-token'))
    return result.cookie
  }
