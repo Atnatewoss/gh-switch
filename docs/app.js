@@ -57,7 +57,7 @@ function show(title,message,fn){
 }
 const dialog=document.querySelector('dialog')
 $('close').onclick=()=>dialog.close()
-$('privacy').onclick=()=>show('Privacy and access','The demo runs in memory. Live mode requests repository metadata and Administration write access. GitHub bundles this with powerful actions including deletion. GH Switch only changes visibility. Choose only the repositories you need.\n\nNo email or private contents permission, analytics or permanent database. Session tokens stay in server memory for up to 30 minutes of inactivity. Signing out clears the local session. Remove the installation and authorization under GitHub Settings → Applications to disconnect fully.')
+$('privacy').onclick=()=>show('Privacy and access','The demo runs in memory. Live mode requests repository metadata and Administration write access. GitHub bundles this with powerful actions including deletion. GH Switch only changes visibility. Choose only the repositories you need.\n\nNo email or private contents permission, analytics or permanent database. An encrypted HttpOnly cookie holds your session. It expires after 30 minutes without authenticated API activity. Signing out clears the local session. Remove the installation and authorization under GitHub Settings → Applications to disconnect fully.')
 function review(){
  const batch=rows.filter(r=>pending.has(r.id))
  show(live?'Review changes':'Review demo changes',(live?'':'Sample data only. GitHub will stay unchanged.\n\n')+batch.map(r=>r.name+'   '+state(r)+' → '+(r.public?'Private':'Public')).join('\n')+'\n\nPublishing exposes code and history, including old secrets. Visibility changes can erase stars and watchers, detach forks or unpublish Pages. Public copies may remain.',async()=>{
@@ -67,9 +67,9 @@ function review(){
  let failed=[]
  for(const r of batch){
  $('notice').textContent='Updating '+r.name+'…'
- try{const res=await fetch('/change',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:r.id,name:r.name,public:!r.public})})
+ try{const res=await fetch('/api/change',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:r.id,name:r.name,public:!r.public,proof:r.proof})})
  if(!res.ok)throw Error()
- r.public=!r.public;pending.delete(r.id)}catch{failed.push(r.name)}}
+ r.proof=(await res.json()).proof;r.public=!r.public;pending.delete(r.id)}catch{failed.push(r.name)}}
  document.querySelector('main').inert=false
  $('notice').textContent=failed.length?'Could not confirm changes for '+failed.join(', ')+'. Reload to check current visibility and permissions.':'Changes applied.'
  render()
@@ -78,14 +78,14 @@ function review(){
 $('filter').onclick=()=>{$('options').hidden=!$('options').hidden;$('filter').classList.toggle('active')}
 for(const id of ['search','sort','age'])$(id).oninput=()=>{selected.clear();render()}
 $('reset').onclick=()=>location.reload()
-function login(e){e.preventDefault();if(ready)location.assign('/login');else show('GitHub connection unavailable','This preview uses sample repositories. Live sign-in requires a configured GitHub App. You can still stage and review demo changes below.')}
+function login(e){e.preventDefault();if(ready)location.assign('/api/login');else show('GitHub connection unavailable','This preview uses sample repositories. Live sign-in requires a configured GitHub App. You can still stage and review demo changes below.')}
 $('auth').onclick=login;document.querySelector('a').onclick=login
 render()
-fetch('/session').then(r=>r.status===404?{ready:false}:r.json()).then(data=>{
- if(data.error){$('notice').textContent='GitHub could not load your repositories. Showing demo data. ';const out=document.createElement('button');out.textContent='Sign out';out.onclick=async()=>{await fetch('/logout',{method:'POST'});location.replace('/')};$('notice').append(out);return}
+fetch('/api/session').then(r=>r.status===404?{ready:false}:r.json()).then(data=>{
+ if(data.error){$('notice').textContent='GitHub could not load your repositories. Showing demo data. ';const out=document.createElement('button');out.textContent='Sign out';out.onclick=async()=>{await fetch('/api/logout',{method:'POST'});location.replace('/')};$('notice').append(out);return}
  ready=data.ready
- if(data.rows){live=true;rows=data.rows;selected.clear();pending.clear();$('hero').hidden=true;document.body.className='live';$('badge').textContent='Connected';$('auth').textContent='Sign out';$('auth').onclick=async()=>{await fetch('/logout',{method:'POST'});location.replace('/')};render()
- const manage=document.createElement('a');manage.href='/install';manage.textContent='Manage access';manage.className='outline';$('reset').replaceWith(manage);manage.id='manage'
+ if(data.rows){live=true;rows=data.rows;selected.clear();pending.clear();$('hero').hidden=true;document.body.className='live';$('badge').textContent='Connected';$('auth').textContent='Sign out';$('auth').onclick=async()=>{await fetch('/api/logout',{method:'POST'});location.replace('/')};render()
+ const manage=document.createElement('a');manage.href='/api/install';manage.textContent='Manage access';manage.className='outline';$('reset').replaceWith(manage);manage.id='manage'
  if(!rows.length)$('notice').textContent='No eligible repositories. Use Manage access to install GH Switch for selected repositories, then refresh.'}
  else if(location.search)$('notice').textContent='Connection failed or expired. Try signing in again.'
 }).catch(()=>{$('notice').textContent='Unable to connect. Showing sample data.'})
